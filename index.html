@@ -82,6 +82,7 @@ const f=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFraction
 const unit=x=>x.opts?(x.opts===PLATES?PLATES[x.sel][1]:ANGLE[x.sel][1]):x.price;
 const line=x=>unit(x)*x.q;
 const total=()=>items.reduce((s,x)=>s+line(x),0);
+const BUDGET=3000;
 let BASE_MIN,BASE_MAX;
 function calc(k){const s=items.map(x=>[x.q,x.sel]);items.forEach(x=>{x.q=k==="min"?x.min:x.max;});const t=total();items.forEach((x,i)=>{x.q=s[i][0];x.sel=s[i][1];});return t;}
 function preset(k){items.forEach(x=>{x.q=k==="min"?x.min:x.max;x.sel=0;});items[10].sel=1;items[11].sel=0;render();}
@@ -102,12 +103,12 @@ function upd(){
  items.forEach((x,i)=>{const e=document.getElementById("l-"+i);if(e)e.textContent=f(line(x));});
  const cats={};items.forEach(x=>cats[x.cat]=(cats[x.cat]||0)+line(x));
  Object.keys(cats).forEach(c=>{const e=document.getElementById("c-"+c.replace(/\W/g,""));if(e)e.textContent=f(cats[c]);});
- const t=total(),d=t-BASE_MIN;
+ const t=total(),d=t-BUDGET;
  document.getElementById("tot").textContent=f(t);
- const e=document.getElementById("dl");e.textContent=(d>=0?"+":"−")+f(Math.abs(d))+" vs. original minimum";e.className="d "+(d>0.005?"up":d<-0.005?"dn":"");
- document.getElementById("rng").textContent="Original range "+f(BASE_MIN)+" – "+f(BASE_MAX);}
+ const e=document.getElementById("dl");e.textContent=d>0.005?f(d)+" over budget":d<-0.005?f(-d)+" under budget":"On budget";e.className="d "+(d>0.005?"up":d<-0.005?"dn":"");
+ document.getElementById("rng").textContent="Budget "+f(BUDGET)+" · original range "+f(BASE_MIN)+" – "+f(BASE_MAX);}
 BASE_MIN=calc("min");BASE_MAX=calc("max");
-document.getElementById("base").textContent="Original budget: "+f(BASE_MIN)+" (minimum) to "+f(BASE_MAX)+" (maximum).";
+document.getElementById("base").textContent="Project budget: "+f(BUDGET)+". The original itemized list ranged from "+f(BASE_MIN)+" (minimum) to "+f(BASE_MAX)+" (maximum).";
 render();
 try{new QRCode(document.getElementById("qr"),{text:location.href.split("#")[0],width:160,height:160});}catch(e){}
 </script>
