@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plastic Art Press Cost Calculator</title>
+<meta name="claude:search" content="Interactive bill-of-materials cost calculator for an engineering capstone project, a dual-stage hydraulic plastic recycling press. Adjust item quantities and swap plate and angle iron materials to see the total cost change against the original budget. Works on phones; includes a QR code to share the page. Similar to a BOM or budget estimator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#5b6573;--line:#e1e5eb;--acc:#0b5fff;--up:#c0362c;--down:#1a7f45}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#181e26;--ink:#eef1f5;--mute:#98a2b0;--line:#2a323d;--acc:#6ea0ff;--up:#ff8a80;--down:#5fd08d}}
+:root[data-theme="dark"]{--bg:#0f1318;--card:#181e26;--ink:#eef1f5;--mute:#98a2b0;--line:#2a323d;--acc:#6ea0ff;--up:#ff8a80;--down:#5fd08d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding-bottom:110px}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}.sub{color:var(--mute);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between}
+.item{padding:10px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}
+.nm{font-weight:600}.meta{color:var(--mute);font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap}
+.qty{display:flex;align-items:center;gap:6px}
+button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.qty button{width:36px;height:36px;font-size:18px}
+.qty input{width:64px;height:36px;text-align:center;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+select{width:100%;padding:8px;margin-top:6px}
+.cost{font-weight:700;font-variant-numeric:tabular-nums}
+.presets{display:flex;gap:8px;flex-wrap:wrap}.presets button{padding:8px 12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar div{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tot{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.d{font-size:13px;font-weight:600}.up{color:var(--up)}.dn{color:var(--down)}
+#qr{background:#fff;padding:10px;border-radius:10px;display:inline-block}
+.note{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Plastic Art Press Cost Calculator</h1>
+<p class="sub">Deterding · Hildebrand · Stidinger — dual-stage hydraulic plastic press. Change quantities or materials and watch the total move.</p>
+<div class="card"><h2>Scenarios</h2>
+<div class="presets"><button onclick="preset('min')">Original minimum</button><button onclick="preset('max')">Original maximum</button></div>
+<p class="note" id="base"></p></div>
+<div id="list"></div>
+<div class="card"><h2>Share</h2>
+<p class="note">Scan to open this calculator on your phone.</p><div id="qr"></div>
+<p class="note">Costs come from the team’s itemized list (Automation Direct, McMaster-Carr, Metals Depot, Wheeler Metals). Quantities of 0 are allowed.</p>
+<p class="note">In the original sheet, the discrete input module, analog input module, and electrical box carry a hardcoded $0, and the temperature controller does at the maximum scenario. The presets match the sheet’s totals; raise those quantities to see their cost.</p></div>
+</div>
+<div class="bar"><div><div style="display:block"><div class="meta">Estimated total</div><div class="tot" id="tot">$0</div></div><div style="text-align:right;display:block"><div class="d" id="dl"></div><div class="meta" id="rng"></div></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const PLATES=[["None",0],["4ft x 8ft 3/16in H14 Aluminum Plate",702.08],["2ft x 4ft 3/16in H14 Aluminum Plate",273.16],["2ft x 8ft 1/4in H14 Aluminum Plate",609.44],["2ft x 4ft 1/4in A36 Steel Plate",269.52],["2ft x 8ft 3/16in A36 Steel Plate",367.68],["2ft x 4ft 3/16in A36 Steel Plate",220.56],["4ft x 8ft 3/16in A36 Steel Plate",529.28]];
+const ANGLE=[["3/4\" x 3/4\" x 1/8\" Angle Iron 10FT",7.93],["1\" x 1\" x 1/8\" Angle Iron 10FT",10.4],["1\" x 1\" x 3/16\" Angle Iron 10FT",15.08],["1\" x 1\" x 1/4\" Angle Iron 10FT",19.89],["1 1/4\" x 1 1/4\" x 1/8\" Angle Iron 10FT",13.13],["2\" x 2\" x 1/8\" Angle Iron 10FT",21.32],["2\" x 2\" x 3/16\" Angle Iron 10FT",31.07],["2\" x 2\" x 1/4\" Angle Iron 10FT",40.43],["2 1/2\" x 2 1/2\" x 3/16\" Angle Iron 10FT",39.52],["3\" x 2\" x 3/16\" Angle Iron 10FT",39.91]];
+// [category, name, vendor, price, min qty, max qty, step, options]
+const I=[
+["Brains","PLC (D0-06DR-D)","Automation Direct",498,1,1],
+["Brains","HMI (EA3-T4CL)","Automation Direct",393,1,1],
+["Brains","Discrete Input Module (D0-10ND3F)","Automation Direct",110,0,0,1,null,4],
+["Brains","Analog Input Module (F0-08ADH-2)","Automation Direct",278,0,0,1,null,2],
+["Frame","2 x 1/4 SQ Tube (SQ200X250)","Wheeler Metals",8.6,38,134],
+["Frame","Angle iron, 10 ft","Metals Depot",7.93,9.8,1,0.1,ANGLE],
+["Frame","Bottle jack","",10,2,2],
+["Frame","Electrical Box (AH24246)","Automation Direct",642,0,0,1,null,1],
+["Frame","Grade 5 screws 1/2\"-20, 4-1/2\" (pack of 5)","McMaster-Carr",16.34,8,8],
+["Frame","Screws 1/4\"-28, 2-1/2\" (pack of 10, 92210A430)","McMaster-Carr",7.75,4,4],
+["Frame","Plate material #1","Metals Depot",702.08,1,1,1,PLATES],
+["Frame","Plate material #2 (optional)","Metals Depot",0,1,1,1,PLATES],
+["Frame","Rubber compression springs (9677K105)","McMaster-Carr",72.17,2,2],
+["Frame","Low-carbon steel rod, 3/4\" dia. (8920K195)","McMaster-Carr",27.81,4,4],
+["Heating System","Strip heating element (3619K811)","McMaster-Carr",33.97,7,16],
+["Heating System","Adjustable-power temp. controller (4550T5)","McMaster-Carr",50.9,0,0,1,null,1],
+["Heating System","Temperature sensor (THMJ-N38P14-01)","Automation Direct",36,3,5],
+["Heating System","Knob selector switch (GCX1300)","Automation Direct",12,1,4]
+];
+const items=I.map(a=>({cat:a[0],name:a[1],vendor:a[2],price:a[3],min:a[4],max:a[5],step:a[6]||1,opts:a[7]||null,hi:a[8]}));
+items[10].sel=1;items[11].sel=0;items[5].sel=0;
+items.forEach(x=>{x.q=x.min;if(x.sel===undefined)x.sel=0;});
+items[11].price=0;
+const f=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const unit=x=>x.opts?(x.opts===PLATES?PLATES[x.sel][1]:ANGLE[x.sel][1]):x.price;
+const line=x=>unit(x)*x.q;
+const total=()=>items.reduce((s,x)=>s+line(x),0);
+let BASE_MIN,BASE_MAX;
+function calc(k){const s=items.map(x=>[x.q,x.sel]);items.forEach(x=>{x.q=k==="min"?x.min:x.max;});const t=total();items.forEach((x,i)=>{x.q=s[i][0];x.sel=s[i][1];});return t;}
+function preset(k){items.forEach(x=>{x.q=k==="min"?x.min:x.max;x.sel=0;});items[10].sel=1;items[11].sel=0;render();}
+const num=(v,x)=>{v=parseFloat(v);if(!(v>=0))v=0;return Math.round(v/x.step)*x.step;};
+function bump(i,d){const x=items[i];x.q=Math.max(0,Math.round((x.q+d*x.step)*100)/100);render();}
+function setQ(i,v){items[i].q=num(v,items[i]);upd();}
+function setSel(i,v){items[i].sel=+v;render();}
+function render(){
+ const L=document.getElementById("list");let h="",cat="";
+ items.forEach((x,i)=>{
+  if(x.cat!==cat){if(cat)h+="</div>";cat=x.cat;h+=`<div class="card"><h2><span>${cat}</span><span id="c-${cat.replace(/\W/g,"")}"></span></h2>`;}
+  h+=`<div class="item"><div class="nm">${x.opts?x.name:x.name}</div>${x.vendor?`<div class="meta">${x.vendor}</div>`:""}`;
+  if(x.opts)h+=`<select onchange="setSel(${i},this.value)">${x.opts.map((o,j)=>`<option value="${j}"${j===x.sel?" selected":""}>${o[0]} — ${f(o[1])}</option>`).join("")}</select>`;
+  h+=`<div class="row"><div class="qty"><button onclick="bump(${i},-1)" aria-label="Decrease">−</button><input type="number" inputmode="decimal" min="0" step="${x.step}" value="${x.q}" onchange="setQ(${i},this.value)"><button onclick="bump(${i},1)" aria-label="Increase">+</button></div><div><span class="meta">${f(unit(x))} each · </span><span class="cost" id="l-${i}"></span></div></div></div>`;
+ });
+ L.innerHTML=h+"</div>";upd();}
+function upd(){
+ items.forEach((x,i)=>{const e=document.getElementById("l-"+i);if(e)e.textContent=f(line(x));});
+ const cats={};items.forEach(x=>cats[x.cat]=(cats[x.cat]||0)+line(x));
+ Object.keys(cats).forEach(c=>{const e=document.getElementById("c-"+c.replace(/\W/g,""));if(e)e.textContent=f(cats[c]);});
+ const t=total(),d=t-BASE_MIN;
+ document.getElementById("tot").textContent=f(t);
+ const e=document.getElementById("dl");e.textContent=(d>=0?"+":"−")+f(Math.abs(d))+" vs. original minimum";e.className="d "+(d>0.005?"up":d<-0.005?"dn":"");
+ document.getElementById("rng").textContent="Original range "+f(BASE_MIN)+" – "+f(BASE_MAX);}
+BASE_MIN=calc("min");BASE_MAX=calc("max");
+document.getElementById("base").textContent="Original budget: "+f(BASE_MIN)+" (minimum) to "+f(BASE_MAX)+" (maximum).";
+render();
+try{new QRCode(document.getElementById("qr"),{text:location.href.split("#")[0],width:160,height:160});}catch(e){}
+</script>
+</body>
+</html>
